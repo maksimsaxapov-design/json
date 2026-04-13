@@ -5,12 +5,13 @@ from aiogram import Bot, Dispatcher, types
 from aiogram.types import FSInputFile
 from aiogram.filters import Command
 
-TOKEN = os.getenv("8759757544:AAEFeM9eLH-X5fRNFzORAwyqnfuiLvTlo-I")
+# 🔥 ВСТАВЬ СЮДА ТОКЕН
+TOKEN = "8759757544:AAEFeM9eLH-X5fRNFzORAwyqnfuiLvTlo-I"
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-# --- OBJ парсер ---
+# --- OBJ ---
 def parse_obj(file_path):
     vertices, textures, normals, faces = [], [], [], []
 
@@ -41,7 +42,7 @@ def parse_obj(file_path):
         "faces": faces
     }
 
-# --- GLTF парсер ---
+# --- GLTF ---
 def parse_gltf(file_path):
     with open(file_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -51,16 +52,20 @@ def parse_gltf(file_path):
         "data": data
     }
 
-# --- старт ---
+# --- START ---
 @dp.message(Command("start"))
 async def start(message: types.Message):
     await message.answer("Кидай .obj или .gltf файл 🚀")
 
-# --- обработка файлов ---
+# --- FILE HANDLER ---
 @dp.message(lambda message: message.document)
 async def handle_file(message: types.Message):
     doc = message.document
-    file_name = doc.file_name.lower()
+    name = doc.file_name.lower()
+
+    if not (name.endswith(".obj") or name.endswith(".gltf")):
+        await message.answer("Только .obj или .gltf")
+        return
 
     file_path = f"temp_{doc.file_name}"
     json_path = f"{doc.file_name}.json"
@@ -68,15 +73,10 @@ async def handle_file(message: types.Message):
     await bot.download(doc, destination=file_path)
 
     try:
-        if file_name.endswith(".obj"):
+        if name.endswith(".obj"):
             data = parse_obj(file_path)
-
-        elif file_name.endswith(".gltf"):
-            data = parse_gltf(file_path)
-
         else:
-            await message.answer("Поддерживаются только .obj и .gltf")
-            return
+            data = parse_gltf(file_path)
 
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
@@ -92,7 +92,7 @@ async def handle_file(message: types.Message):
         if os.path.exists(json_path):
             os.remove(json_path)
 
-# --- запуск ---
+# --- RUN ---
 async def main():
     await dp.start_polling(bot)
 
